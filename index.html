@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>習慣スタンプ帳</title>
+<meta name="claude:search" content="期間と最大3つの行動目標を決めて、毎日できたらスタンプを押していく習慣化アプリ。各行動をミニ・ふつう・チャレンジの3段階のスモールステップに分け、小さくできた日も記録できる。押したスタンプはラジオ体操カードのような一覧で眺められ、行動の先にある本当の目標が山頂として見える。習慣トラッカー、スタンプカード、ハビットトラッカー。">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#23305e">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="習慣スタンプ帳">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fb,#10142a);--card:light-dark(#fff,#1a2040);--ink:light-dark(#1c2340,#eef0fa);--mute:light-dark(#5d6585,#a6acc8);--line:light-dark(#dfe3ef,#2c3459);--band:#23305e;--band2:#2f3f7a;--red:#e2452f;--pink:#f08c7a;--gold:#f2b51d;--soft:light-dark(#fdece8,#3a2030)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.2;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border-radius:20px;padding:20px;margin:16px 0;box-shadow:0 1px 0 var(--line)}
+.mute{color:var(--mute)}
+.btn{background:var(--band);color:#fff;border-radius:999px;padding:10px 20px;font-weight:700}
+.ghost{background:transparent;border:2px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:linear-gradient(180deg,var(--band),var(--band2));color:#fff;padding:20px 0 0}
+#top .bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#top .brand{font-weight:900;font-size:15px;opacity:.85}
+#top .ghost{color:#fff;border-color:rgba(255,255,255,.35);min-height:40px}
+#summit{text-align:center;margin-top:14px}
+#summit small{display:block;font-size:13px;opacity:.75}
+#truth{font-size:clamp(22px,5.4vw,34px);font-weight:900;line-height:1.25;margin:4px auto 0;max-width:22em;overflow-wrap:anywhere}
+#mtn{display:block;width:100%;height:230px;margin-top:6px}
+#sample{background:var(--gold);color:#2a2000;font-size:13px;text-align:center;padding:8px 16px}
+#sample button{min-height:32px;text-decoration:underline;font-weight:700;color:inherit}
+</style>
+<header id="top">
+  <div class="wrap">
+    <div class="bar"><span class="brand">習慣スタンプ帳</span><button class="ghost" id="openSet">目標を設定</button></div>
+    <div id="summit"><small>この行動の先にある、本当の目標</small><p id="truth"></p></div>
+  </div>
+  <svg id="mtn" aria-label="真の目標までの道のり"></svg>
+  <div id="sample" hidden>サンプルを表示中です。<button id="sampleSet">自分の目標をつくる</button></div>
+</header>
+
+<style>
+#today{margin-top:-8px;position:relative}
+#dayNo{font-size:14px;font-weight:700;color:var(--red)}
+#back{min-height:32px;font-size:13px;text-decoration:underline;color:var(--mute);margin-left:8px}
+#dayTitle{font-size:clamp(20px,4.6vw,26px);font-weight:900;margin:6px 0 2px;padding-right:90px}
+#tasks{display:grid;gap:16px;margin-top:14px}
+.task h3{font-size:17px;font-weight:700;margin-bottom:8px;display:flex;gap:8px;align-items:center;overflow-wrap:anywhere}
+.task h3 i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--band);color:#fff;font-style:normal;font-size:13px;display:grid;place-items:center}
+.task h3 em{font-style:normal;font-size:12px;color:var(--red);margin-left:auto;flex:none}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.step{border:2px solid var(--line);border-radius:14px;padding:8px 10px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:72px;transition:transform .12s}
+.step b{font-size:12px}
+.step span{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.step[data-l="1"] b{color:var(--pink)}.step[data-l="2"] b{color:var(--red)}.step[data-l="3"] b{color:#c98f00}
+.step.on{border-color:var(--red);background:var(--soft)}
+.step:active{transform:scale(.96)}
+.step:disabled{opacity:.45;cursor:default}
+#hint{font-size:14px;margin:16px 0 0;padding:10px 14px;border-radius:12px;background:var(--bg)}
+#todayStamp{position:absolute;right:16px;top:14px;width:84px;height:84px}
+@media(max-width:480px){.steps{grid-template-columns:1fr}.step{min-height:0;flex-direction:row;align-items:center;gap:12px}.step b{flex:none;width:6em}#todayStamp{width:64px;height:64px}#dayTitle{padding-right:70px}}
+</style>
+<main class="wrap">
+<section class="card" id="today">
+  <div id="todayStamp" aria-hidden="true"></div>
+  <div><span id="dayNo"></span><button id="back" hidden>今日に戻る</button></div>
+  <h1 id="dayTitle"></h1>
+  <p class="mute" style="margin:0;font-size:14px">できたステップをタップ。ミニでも立派なスタンプです。</p>
+  <div id="tasks"></div>
+  <p id="hint"></p>
+</section>
+
+<style>
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+#stats div{background:var(--bg);border-radius:14px;padding:10px 12px}
+#stats b{display:block;font-size:clamp(24px,6vw,34px);font-weight:900;line-height:1.1}
+#stats span{font-size:13px;color:var(--mute)}
+#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#grid.big{grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:4px}
+.cell{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font-size:12px;color:var(--mute);min-height:0;padding:0;position:relative}
+.cell.past{border-style:solid}
+.cell.now{border:3px solid var(--gold)}
+.cell.sel{outline:3px solid var(--band);outline-offset:2px}
+.cell.fut{opacity:.5;cursor:default}
+.cell svg{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px)}
+#legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:12px}
+#legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+</style>
+<section class="card">
+  <h2 style="font-size:22px;margin-bottom:12px">スタンプカード</h2>
+  <div id="stats"></div>
+  <div id="grid"></div>
+  <div id="legend"><span><i style="background:var(--pink)"></i>一部できた</span><span><i style="background:var(--red)"></i>全部できた</span><span><i style="background:var(--gold)"></i>全部チャレンジ</span><span>過ぎた日はタップで記録し直せます</span></div>
+</section>
+
+<style>
+.link{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
+.link .dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;font-size:14px}
+.link p{margin:0 0 4px;font-size:13px;color:var(--mute)}
+.link h3{font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.link ul{margin:0;padding-left:1.2em;font-size:17px;font-weight:700}
+.arrow{width:2px;height:22px;background:var(--line);margin-left:17px}
+#future{margin-top:16px;padding:14px 16px;border-left:4px solid var(--gold);background:var(--bg);border-radius:0 12px 12px 0;overflow-wrap:anywhere}
+#miles{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#miles span{font-size:13px;padding:4px 12px;border-radius:999px;border:2px solid var(--line);color:var(--mute)}
+#miles span.got{border-color:var(--red);color:var(--red);font-weight:700}
+</style>
+<section class="card">
+  <h2 style="font-size:22px;margin-bottom:14px">なぜ続けるのか</h2>
+  <div id="chain"></div>
+  <div id="future"></div>
+  <div id="miles"></div>
+</section>
+<p class="mute" id="save" style="font-size:13px;text-align:center;margin:8px 0 40px"></p>
+</main>
+
+<style>
+#set{position:fixed;inset:0;background:rgba(10,14,35,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+#set.open{display:flex}
+#set form{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px 28px}
+#set label{display:block;font-weight:700;font-size:14px;margin:16px 0 6px}
+#set label small{font-weight:500;color:var(--mute)}
+#set input,#set select,#set textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+#set textarea{min-height:64px;resize:vertical}
+#set fieldset{border:2px solid var(--line);border-radius:16px;padding:4px 14px 14px;margin:16px 0 0}
+#set legend{font-weight:900;font-size:15px;padding:0 6px}
+#set legend small{font-weight:500;color:var(--mute);font-size:12px}
+#set .three{display:grid;gap:8px}
+#set .three div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;font-weight:700}
+#set .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+#set .tip{font-size:13px;color:var(--mute);margin:8px 0 0}
+#err{color:var(--red);font-size:14px;font-weight:700;margin:12px 0 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;background:var(--band);color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;transition:.3s;z-index:10;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#confirm{display:none;margin-top:12px;padding:12px;border-radius:12px;background:var(--soft);font-size:14px}
+#confirm.on{display:block}
+</style>
+<div id="set" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+<form id="setForm" novalidate>
+  <h2 id="setTitle" style="font-size:22px">目標を設定</h2>
+  <label for="fTruth">本当の目標 <small>— この習慣の先で叶えたいこと</small></label>
+  <input id="fTruth" maxlength="60" placeholder="例：肩こりのない体で、子どもと全力で遊べる">
+  <label for="fWhy">それが叶うと、何がうれしい？</label>
+  <input id="fWhy" maxlength="60" placeholder="例：休日を疲れで潰さずに済む">
+  <p class="tip">行動目標は3つまで。2つ目・3つ目は空欄なら使いません。各ステップの最小（ミニ）は「絶対できる」くらい小さく。</p>
+  <div id="taskFields"></div>
+  <label for="fDays">期間</label>
+  <select id="fDays"></select>
+  <label for="fStart">開始日</label>
+  <input id="fStart" type="date">
+  <label for="fFuture">達成した日の自分へひとこと <small>— 任意</small></label>
+  <textarea id="fFuture" maxlength="120" placeholder="例：3週間やりきった自分、本当におつかれさま"></textarea>
+  <p id="err" hidden></p>
+  <div id="confirm">期間・開始日・行動目標を変えると、これまでのスタンプは消えます。<br><button type="button" class="btn" id="doReset" style="background:var(--red);margin-top:8px">消して新しく始める</button></div>
+  <div class="acts">
+    <button type="button" class="ghost" id="cancel">閉じる</button>
+    <button type="submit" class="btn">保存</button>
+  </div>
+</form>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PERIODS=[[7,'1週間'],[14,'2週間'],[21,'3週間（おすすめ）'],[28,'4週間'],[42,'6週間'],[60,'2か月'],[90,'3か月'],[180,'6か月'],[365,'1年']];
+const LV=['','ミニ','ふつう','チャレンジ'],LC=['','#f08c7a','#e2452f','#f2b51d'];
+const KEY='habit-stamp-v1';
+const today=()=>ymd(new Date());
+const WD='日月火水木金土';
+
+function sample(){
+  const start=addD(today(),-7),checks={},pat=[[2,1,0],[1,1,1],[2,2,1],[0,0,0],[3,3,3],[2,1,0],[1,0,1]];
+  pat.forEach((t,i)=>{if(t.some(x=>x))checks[addD(start,i)]={t}});
+  return{v:2,sample:true,truth:'肩こりのない体で、子どもと全力で遊べる',why:'休日を疲れで潰さずに済む',
+    tasks:[{name:'朝ストレッチ',steps:['マットを敷いて1回伸びる','5分ストレッチ','15分＋筋トレ']},{name:'水をこまめに飲む',steps:['朝にコップ1杯','1日1リットル','1日1.5リットル']},{name:'寝る前のスマホを控える',steps:['寝る5分前に置く','30分前に置く','1時間前に置く']}],
+    days:21,start,future:'3週間やりきった自分へ。朝の体が軽くなってるはず。',checks,updated:0};
+}
+function migrate(s){
+  if(!s||!s.v)return null;
+  if(s.v===1){const c={};for(const d in s.checks||{})c[d]={t:[s.checks[d].l||0,0,0]};s={...s,v:2,tasks:[{name:s.goal,steps:s.steps}],checks:c};delete s.goal;delete s.steps}
+  return s;
+}
+let S;
+try{S=migrate(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+if(!S)S=sample();
+let sel=null;
+
+let ref=null,ready=false,busy=false,queued=false;
+function persist(){
+  S.updated=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(ref&&ready)push();
+}
+async function push(){
+  if(busy){queued=true;return}
+  busy=true;
+  try{await ref.set(JSON.parse(JSON.stringify(S)));$('save').textContent='アカウントに保存しました。別の端末でも開けます。'}
+  catch(e){$('save').textContent='この端末に保存しました（アカウントへの保存は失敗）。'}
+  busy=false;if(queued){queued=false;push()}
+}
+(async()=>{
+  $('save').textContent='この端末に保存しています。';
+  try{
+    const use=window.claude&&window.claude.use;if(!use)return;
+    const[db,user]=await Promise.all([use('db'),use('user')]);
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    ref=db.doc('data/users/'+id+'/habit');
+    const snap=await Promise.race([ref.get(),new Promise((_,r)=>setTimeout(()=>r(0),10000))]);
+    if(snap.exists){const d=migrate(JSON.parse(JSON.stringify(snap.data())));if(d&&(d.updated||0)>(S.updated||0)){S=d;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}}
+    ready=true;
+    $('save').textContent='アカウントに保存しています。別の端末でも開けます。';
+    if(!S.sample&&S.updated&&(!snap.exists||(snap.data().v||1)<2))push();
+  }catch(e){ref=null}
+})();
+
+const nT=()=>S.tasks.length;
+const lvOf=(d,i)=>S.checks[d]?.t?.[i]||0;
+const cnt=d=>S.tasks.reduce((a,_,i)=>a+(lvOf(d,i)?1:0),0);
+function dayStamp(d){
+  const k=cnt(d),n=nT();if(!k)return null;
+  if(k<n)return{c:LC[1],txt:k+'/'+n};
+  const allC=S.tasks.every((_,i)=>lvOf(d,i)===3);
+  return allC?{c:LC[3],txt:'すごい'}:{c:LC[2],txt:'全部'};
+}
+function stampSVG(st,seed,show){
+  const r=((seed*37)%30)-15,c=st.c,txt=show?st.txt:'';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${r} 50 50)"><circle cx="50" cy="50" r="44" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-width="7"/><circle cx="50" cy="50" r="33" fill="none" stroke="${c}" stroke-width="2"/>${txt?`<text x="50" y="58" text-anchor="middle" font-size="${txt.length>2?22:26}" font-weight="900" fill="${c}" font-family="Zen Maru Gothic,sans-serif">${txt}</text>`:''}</g></svg>`;
+}
+
+function calc(){
+  const t=today(),n=S.days,idx=diff(S.start,t)+1,el=Math.max(0,Math.min(idx,n));
+  let all=0,pts=0,streak=0;
+  for(let i=0;i<n;i++){const d=addD(S.start,i),k=cnt(d);pts+=k;if(k===nT())all++}
+  for(let i=el-1;i>=0;i--){const d=addD(S.start,i);if(cnt(d))streak++;else if(d===t)continue;else break}
+  return{t,n,idx,el,all,pts,streak,prog:pts/(n*nT())};
+}
+function taskStreak(i,t){let s=0;for(let k=0;;k++){const d=addD(t,-k);if(d<S.start)break;if(lvOf(d,i))s++;else if(k===0)continue;else break}return s}
+
+function render(){
+  const c=calc(),t=c.t,d=sel||t,di=diff(S.start,d)+1,md=parse(d);
+  $('sample').hidden=!S.sample;
+  $('truth').textContent=S.truth;
+  $('back').hidden=!sel;
+  $('dayNo').textContent=sel?`${di}日目を記録中`:c.idx<1?`あと${1-c.idx}日でスタート`:c.idx>c.n?`期間終了（全${c.n}日）`:`${c.n}日のうち ${c.idx}日目`;
+  $('dayTitle').textContent=sel?`${md.getMonth()+1}月${md.getDate()}日（${WD[md.getDay()]}）の記録`:'今日の行動';
+  const active=di>=1&&di<=c.n&&d<=t;
+  $('tasks').innerHTML=S.tasks.map((tk,i)=>{
+    const lv=lvOf(d,i),st=sel?0:taskStreak(i,t);
+    return `<div class="task"><h3><i>${i+1}</i>${esc(tk.name)}${st>=2?`<em>${st}日連続</em>`:''}</h3><div class="steps">`+
+    tk.steps.map((s,j)=>`<button class="step${lv===j+1?' on':''}" data-i="${i}" data-l="${j+1}" ${active?'':'disabled'} aria-pressed="${lv===j+1}"><b>${LV[j+1]}</b><span>${esc(s)}</span></button>`).join('')+'</div></div>';
+  }).join('');
+  const ds=dayStamp(d);
+  $('todayStamp').innerHTML=ds?stampSVG(ds,di,true):'';
+  $('hint').textContent=hint(c,d);
+  const rate=c.el?Math.round(c.pts/(c.el*nT())*100):0;
+  $('stats').innerHTML=[[c.all+'日','全部できた日'],[c.streak+'日','連続中'],[Math.min(rate,100)+'%','達成率']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+  const g=$('grid');g.className=c.n>60?'big':'';
+  let h='';
+  for(let i=0;i<c.n;i++){
+    const dd=addD(S.start,i),st=dayStamp(dd),cls=(dd===t?'now past':dd<t?'past':'fut')+(dd===sel?' sel':''),m=parse(dd);
+    h+=`<button class="cell ${cls}" data-d="${dd}" aria-label="${m.getMonth()+1}月${m.getDate()}日 ${cnt(dd)}/${nT()}できた" ${dd>t?'disabled':''}>${st?stampSVG(st,i+1,c.n<=60):(c.n>60?'':i+1)}</button>`;
+  }
+  g.innerHTML=h;
+  const tl='<ul>'+S.tasks.map(x=>`<li>${esc(x.name)}</li>`).join('')+'</ul>';
+  $('chain').innerHTML=[['毎日の行動',tl,'var(--red)','1',1],['それが続くと叶うこと',S.truth,'var(--band)','2'],['叶ったら、うれしいこと',S.why||'（未設定）','#c98f00','3']].map(([p,v,col,n,raw],i)=>(i?'<div class="arrow"></div>':'')+`<div class="link"><div class="dot" style="background:${col}">${n}</div><div><p>${p}</p>${raw?v:`<h3>${esc(v)}</h3>`}</div></div>`).join('');
+  $('future').innerHTML=`<span class="mute" style="font-size:13px">ゴールの日の自分へ</span><br>${esc(S.future||'（設定画面で書いておくと、最終日に届きます）')}`;
+  const pct=c.prog*100;
+  $('miles').innerHTML=[25,50,75,100].map(m=>`<span class="${pct>=m?'got':''}">${m===100?'山頂':m+'%地点'}</span>`).join('');
+  drawMtn();
+}
+
+function hint(c,d){
+  if(sel)return'押し忘れた日の記録です。記録し終えたら「今日に戻る」へ。';
+  if(c.idx<1)return'開始日を待っています。最初の1日はミニで十分です。';
+  if(c.idx>c.n)return c.prog>=0.8?`おつかれさまでした。達成率${Math.round(c.prog*100)}%。もう体が覚えています。`:`達成率${Math.round(c.prog*100)}%。期間を決め直して、もう一度登りましょう。`;
+  const k=cnt(d),n=nT(),y=addD(d,-1);
+  if(k===n)return S.tasks.every((_,i)=>lvOf(d,i)===3)?'全部チャレンジ達成！今日の自分を思いきりほめてください。':'今日の行動、全部できました。山頂に一歩近づきました。';
+  if(k)return`${k}/${n}できました。残りもミニだけなら、すぐ終わるかも。`;
+  if(c.idx>1&&!cnt(y))return'昨日はお休み。2日続けて休まなければ大丈夫。どれか1つ、ミニだけでもどうぞ。';
+  const up=S.tasks.findIndex((_,i)=>[1,2,3].every(j=>lvOf(addD(d,-j),i)===1));
+  if(up>=0)return`「${S.tasks[up].name}」はミニが3日続いています。余裕があれば「ふつう」に挑戦してみては？`;
+  if(c.streak>=3)return`${c.streak}日連続中。今日もつなげましょう。`;
+  return'気が乗らない日は、どれか1つのミニだけでOK。始めてしまえば体はついてきます。';
+}
+
+function drawMtn(){
+  const svg=$('mtn'),W=svg.clientWidth||360,H=230,c=calc();
+  const px=W*0.78,py=28;
+  const pts=[[W*0.06,H-14],[W*0.32,H-40],[W*0.18,H-86],[W*0.52,H-108],[W*0.40,H-150],[W*0.66,H-160],[px,py+18]];
+  let d=`M${pts[0]}`;for(let i=1;i<pts.length;i++){const[a]=pts[i-1],[x,y]=pts[i];d+=` Q${a+(x-a)*0.1},${y} ${x},${y}`}
+  const ridge=`M0,${H} L${W*0.2},${H*0.55} L${W*0.34},${H*0.68} L${px},${py} L${W*0.9},${H*0.4} L${W},${H*0.5} L${W},${H} Z`;
+  const back=`M0,${H} L${W*0.12},${H*0.7} L${W*0.5},${H*0.35} L${W*0.62},${H*0.45} L${W},${H*0.62} L${W},${H} Z`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`<path d="${back}" fill="#3a4c8f"/><path d="${ridge}" fill="#4a5fa8"/><path d="M${px-26},${py+26} L${px},${py} L${px+18},${py+20} L${px+6},${py+16} L${px-6},${py+28} Z" fill="#fff" opacity=".9"/><path id="trail" d="${d}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/><path id="prog" d="${d}" fill="none" stroke="${LC[2]}" stroke-width="5" stroke-linecap="round"/><g id="dots"></g><line x1="${px}" y1="${py}" x2="${px}" y2="${py-24}" stroke="#fff" stroke-width="2"/><path d="M${px},${py-24} l22,7 l-22,7z" fill="${LC[3]}"/><g id="me"></g>`;
+  const tr=svg.querySelector('#trail'),L=tr.getTotalLength(),r=c.prog;
+  svg.querySelector('#prog').setAttribute('stroke-dasharray',`${L*r} ${L}`);
+  if(c.n<=60){let s='';for(let i=0;i<c.n;i++){const p=tr.getPointAtLength(L*(i+1)/c.n),st=dayStamp(addD(S.start,i));s+=`<circle cx="${p.x}" cy="${p.y}" r="${st?4.5:2.5}" fill="${st?st.c:'rgba(255,255,255,.5)'}"/>`}svg.querySelector('#dots').innerHTML=s}
+  const m=tr.getPointAtLength(L*r);
+  svg.querySelector('#me').innerHTML=`<circle cx="${m.x}" cy="${m.y}" r="11" fill="#fff"/><circle cx="${m.x}" cy="${m.y}" r="6" fill="${LC[2]}"/><text x="${m.x}" y="${m.y-17}" text-anchor="middle" fill="#fff" font-size="13" font-weight="700" font-family="Zen Maru Gothic,sans-serif">いまここ ${Math.round(r*100)}%</text>`;
+}
+const ro=new ResizeObserver(drawMtn);ro.observe($('mtn'));
+
+let toastT;
+function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+
+function mark(d,i,l){
+  const before=calc().prog,k0=cnt(d);
+  const t=(S.checks[d]?.t||[0,0,0]).slice();t[i]=l;
+  if(t.some(x=>x))S.checks[d]={t};else delete S.checks[d];
+  persist();render();
+  const c=calc(),hit=[25,50,75,100].find(m=>before*100<m&&c.prog*100>=m),k=cnt(d);
+  if(hit===100)toast(S.future?'山頂到着！ '+S.future:'山頂到着！全部のスタンプ達成です');
+  else if(hit)toast(`${hit}%地点に到着！`);
+  else if(l&&k===nT()&&k0<k)toast(nT()>1?'全部できた！':'できた！');
+  else if(l)toast(['','ミニ、えらい！','できた！','すごい！'][l]);
+}
+
+$('tasks').addEventListener('click',e=>{const b=e.target.closest('.step');if(!b||b.disabled)return;const i=+b.dataset.i,l=+b.dataset.l,d=sel||today();mark(d,i,lvOf(d,i)===l?0:l)});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b||b.disabled)return;const d=b.dataset.d;sel=d===today()?null:d;render();$('today').scrollIntoView({behavior:'smooth',block:'start'})});
+$('back').onclick=()=>{sel=null;render()};
+
+$('fDays').innerHTML=PERIODS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+const SL=[['ミニ','var(--pink)'],['ふつう','var(--red)'],['チャレンジ','#c98f00']];
+const PH=[['朝ストレッチ','マットを敷く','5分ストレッチ','15分＋筋トレ'],['水をこまめに飲む','朝にコップ1杯','1日1リットル','1日1.5リットル'],['寝る前のスマホを控える','5分前に置く','30分前に置く','1時間前に置く']];
+$('taskFields').innerHTML=[0,1,2].map(i=>`<fieldset><legend>行動目標 ${i+1} <small>${i?'— 任意':'— 必須'}</small></legend><label for="fN${i}">毎日の行動</label><input id="fN${i}" maxlength="40" placeholder="例：${PH[i][0]}"><label>スモールステップ</label><div class="three">`+SL.map(([n,col],j)=>`<div><span style="color:${col}">${n}</span><input id="fS${i}${j}" maxlength="30" aria-label="行動目標${i+1}の${n}" placeholder="例：${PH[i][j+1]}"></div>`).join('')+'</div></fieldset>').join('');
+
+function openSet(){
+  const own=!S.sample;
+  $('fTruth').value=own?S.truth:'';$('fWhy').value=own?S.why:'';
+  for(let i=0;i<3;i++){const tk=own?S.tasks[i]:null;$('fN'+i).value=tk?tk.name:'';for(let j=0;j<3;j++)$('fS'+i+j).value=tk?tk.steps[j]:''}
+  $('fDays').value=own?S.days:21;$('fStart').value=own?S.start:today();$('fFuture').value=own?S.future:'';
+  $('confirm').classList.remove('on');$('err').hidden=true;
+  $('set').classList.add('open');$('fTruth').focus();
+}
+function close(){$('set').classList.remove('open')}
+$('openSet').onclick=openSet;$('sampleSet').onclick=openSet;$('cancel').onclick=close;
+$('set').addEventListener('click',e=>{if(e.target.id==='set')close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+function read(){
+  const tasks=[];
+  for(let i=0;i<3;i++){const name=$('fN'+i).value.trim(),steps=[0,1,2].map(j=>$('fS'+i+j).value.trim());if(name||steps.some(Boolean))tasks.push({name,steps})}
+  return{truth:$('fTruth').value.trim(),why:$('fWhy').value.trim(),tasks,days:+$('fDays').value,start:$('fStart').value,future:$('fFuture').value.trim()};
+}
+function check(f){
+  if(!f.truth)return['本当の目標を入れてください','fTruth'];
+  if(!f.tasks.length)return['行動目標を1つ以上入れてください','fN0'];
+  for(let i=0;i<3;i++){const name=$('fN'+i).value.trim(),st=[0,1,2].map(j=>$('fS'+i+j).value.trim());if(!name&&!st.some(Boolean))continue;if(!name)return[`行動目標${i+1}の行動を入れてください`,'fN'+i];const j=st.findIndex(x=>!x);if(j>=0)return[`行動目標${i+1}の「${SL[j][0]}」を入れてください`,'fS'+i+j]}
+  if(!f.start)return['開始日を選んでください','fStart'];
+  return null;
+}
+function apply(f,keep){
+  let checks={};
+  if(keep&&f.map){for(const d in S.checks){const o=S.checks[d].t,t=f.map.map(k=>k<0?0:o[k]||0);if(t.some(x=>x))checks[d]={t}}}
+  delete f.map;
+  S={v:2,...f,checks,updated:0};sel=null;persist();close();render();toast(keep?'保存しました':'新しい山登りを始めました');
+}
+$('setForm').addEventListener('submit',e=>{
+  e.preventDefault();const f=read(),bad=check(f);
+  if(bad){$('err').textContent=bad[0];$('err').hidden=false;$(bad[1]).focus();return}
+  $('err').hidden=true;
+  const old=S.sample?[]:S.tasks.map(x=>x.name);
+  f.map=f.tasks.map(x=>old.indexOf(x.name));
+  const removed=old.some(n=>!f.tasks.find(x=>x.name===n));
+  const reset=S.sample||f.days!==S.days||f.start!==S.start||removed;
+  if(reset&&!S.sample&&Object.keys(S.checks).length){$('confirm').classList.add('on');$('confirm').scrollIntoView({block:'nearest'});return}
+  apply(f,!reset);
+});
+$('doReset').onclick=()=>{const f=read(),bad=check(f);if(bad){$('err').textContent=bad[0];$('err').hidden=false;return}apply(f,false)};
+
+render();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script>if("serviceWorker"in navigator&&location.protocol==="https:"){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}</script>
+</body>
+</html>
